@@ -1,0 +1,54 @@
+&GLOBAL
+  PROJECT water_single_point  ! 计算项目名称，输出文件会以此为前缀
+  RUN_TYPE ENERGY             ! 计算类型：单点能量计算（可选：OPTIMIZE/MD等）
+  PRINT_LEVEL LOW             ! 输出详细程度：低（减少冗余输出）
+&END GLOBAL
+
+&FORCE_EVAL                  ! 力场/电子结构计算核心模块
+  METHOD Quickstep           ! CP2K的量子化学核心方法（支持DFT/半经验等）
+  &DFT                       ! 密度泛函理论（DFT）设置
+    BASIS_SET_FILE_NAME BASIS_SET                        ! 基组文件路径（CP2K自带）
+    POTENTIAL_FILE_NAME POTENTIAL                       ! 赝势文件路径（CP2K自带）
+    &MGRID                   ! 数值积分网格设置
+      NGRIDS 4               ! 网格层数（平衡精度与效率）
+      CUTOFF 400             ! 平面波截断能（Ry），值越大精度越高，计算成本也越高
+      REL_CUTOFF 40          ! 相对截断能（Ry），辅助网格收敛
+    &END MGRID
+    &XC                      ! 交换关联泛函设置
+      &XC_FUNCTIONAL PBE      ! 选择PBE泛函（常用的广义梯度近似GGA，兼顾精度与效率）
+      &END XC_FUNCTIONAL
+    &END XC
+    &POISSON                 ! 泊松方程求解设置（周期性/非周期性）
+      PERIODIC NONE          ! 非周期性体系（小分子孤立体系）
+      PSOLVER MT             ! 求解器类型：多极展开（适合孤立分子）
+    &END POISSON
+    &SCF                     ! 自洽场（SCF）迭代设置
+      SCF_GUESS ATOMIC       ! 初始猜测：原子轨道叠加
+      MAX_SCF 100            ! 最大SCF迭代步数
+      EPS_SCF 1.0E-6         ! SCF收敛判据（能量收敛阈值）
+      &OT                    ! 轨道优化器（加速SCF收敛，可选）
+        MINIMIZER DIIS       ! 收敛算法：DIIS（直接内插迭代法）
+        PRECONDITIONER FULL_SINGLE_INVERSE  ! 预条件子，提升收敛速度
+      &END OT
+    &END SCF
+  &END DFT
+  &SUBSYS                    ! 体系（原子、几何结构）设置
+    &CELL                    ! 单元格设置（非周期性体系可简化）
+      ABC 10.0 10.0 10.0     ! 单元格边长（Å），足够大避免分子与镜像相互作用
+      PERIODIC NONE          ! 非周期性
+    &END CELL
+    &COORD                   ! 原子坐标（笛卡尔坐标，单位：Å）
+      O   0.000000   0.000000   0.060000
+      H   0.000000   0.757000  -0.520000
+      H   0.000000  -0.757000  -0.520000
+    &END COORD
+    &KIND O                  ! 氧原子的基组和赝势设置
+      BASIS_SET DZVP-MOLOPT-SR-GTH  ! 双ζ价基组（适合能量计算，平衡效率）
+      POTENTIAL GTH-PBE-q6          ! 对应PBE泛函的GTH赝势（q6表示氧原子价电子数）
+    &END KIND
+    &KIND H                  ! 氢原子的基组和赝势设置
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q1
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL
